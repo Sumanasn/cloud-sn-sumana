@@ -1,5 +1,4 @@
 # cloud-sn-sumana
-hello
 
 
 ## Getting started
