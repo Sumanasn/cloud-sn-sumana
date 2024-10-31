@@ -1,0 +1,24 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<h2>All Submitted Songs</h2>
+
+{% if entries %}
+    <ul>
+    {% for song in entries %}
+        <li>
+            <strong>{{ song.title }}</strong> <br>
+            Genre: {{ song.genre }} <br>
+            Performed by: {{ song.performer }} <br>
+            Written by: {{ song.writer }} <br>
+            Released: {{ song.release_date }} <br>
+            <p>Lyrics: {{ song.lyrics }}</p>	           
+            Rating: {{ song.rating }}/10 <br>
+            <a href="{{ song.url }}">Listen here</a>
+        </li>
+    {% endfor %}
+    </ul>
+{% else %}
+    <p>No songs have been added yet!</p>
+{% endif %}
+{% endblock %}
