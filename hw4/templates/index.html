@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+
+{% block content %}
+
+<h2>Song Collection</h2>
+
+<h3>Submit a new <a href="{{ url_for('sign') }}">song</a></h3>
+<h3><a href="{{ url_for('all_songs') }}">View All Submitted Songs</a></h3>
+{% endblock %}
+
