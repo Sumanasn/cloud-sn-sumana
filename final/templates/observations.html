@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urban Wildlife & Biodiversity Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Urban Wildlife & Biodiversity Monitor</h1>
+        <nav>
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('observations') }}">Observations</a>
+            <a href="{{ url_for('analysis') }}">Analysis</a>
+            <a href="{{ url_for('reports') }}">Reports</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>Search for Observations</h2>
+        <form method="get" action="{{ url_for('observations') }}">
+            <label for="location">Enter a Location:</label>
+            <input type="text" id="location" name="location" placeholder="e.g., Seattle">
+            <button type="submit">Search Places</button>
+        </form>
+
+        {% if places %}
+            <h3>Matching Places</h3>
+            <ul>
+                {% for place in places %}
+                    <li><a href="{{ url_for('observations', place_id=place.id) }}">{{ place.name }}</a></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if observations %}
+            <h3>Observations</h3>
+            <ul>
+                {% for obs in observations %}
+                    <li>
+                        <strong>Species:</strong> {{ obs.species_name }}<br>
+                        <strong>Location:</strong> {{ obs.location }}<br>
+                        <strong>Timestamp:</strong> {{ obs.timestamp }}<br>
+                        <strong>Rarity:</strong> {{ obs.rarity }}<br>
+                        <strong>Count:</strong> {{ obs.count }}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Urban Wildlife & Biodiversity Monitor</p>
+    </footer>
+</body>
+</html>

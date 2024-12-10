@@ -7,3 +7,5 @@ PyJWT
 google-cloud-storage
 pytest
 pytest-mock
+google-cloud-datastore
+

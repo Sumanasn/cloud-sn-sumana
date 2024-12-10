@@ -1,65 +1,43 @@
 from gbmodel import get_model
-from datetime import datetime
 
 class ObservationModel:
     def __init__(self):
-        # Fetch the configured database model (datastore, sqlite3, etc.)
-        self.db_model = get_model()
-
-    def add_observation(self, species_name, location, timestamp, rarity, count):
-        """
-        Adds a new observation to the database.
-        :param species_name: String
-        :param location: String
-        :param timestamp: String (ISO format) or datetime object
-        :param rarity: String (e.g., 'common', 'rare')
-        :param count: Integer (number of individuals observed)
-        :return: Boolean indicating success
-        """
-        # Ensure timestamp is in datetime format
-        if not isinstance(timestamp, datetime):
-            timestamp = datetime.fromisoformat(timestamp)
-
-        # Delegate the insert to the database model
-        return self.db_model.insert(species_name, location, timestamp, rarity, count)
+        self.model = get_model()
 
     def get_all_observations(self):
         """
-        Retrieves all observations from the database.
-        :return: List of dictionaries containing all observations.
+        Retrieve all observations from the datastore.
         """
-        return self.db_model.select()
+        return self.model.get_all_observations()
 
-    def get_observations_by_filter(self, **filters):
+    def get_observations_by_filter(self, location=None):
         """
-        Retrieves observations filtered by specific criteria.
-        :param filters: Key-value pairs for filtering (e.g., location='Portland')
-        :return: List of filtered observations.
+        Retrieve observations filtered by location.
+        :param location: Location to filter observations.
         """
-        return self.db_model.filter_by(**filters)
+        return self.model.get_observations_by_filter(location)
 
-    def update_observation(self, observation_id, data):
+    def add_observation(self, species_name, location, timestamp, rarity, count):
         """
-        Updates an observation in the database.
-        :param observation_id: The ID of the observation to update.
-        :param data: Dictionary containing updated values.
-        :return: Boolean indicating success.
+        Add a new observation to the datastore.
+        :param species_name: Name of the species.
+        :param location: Location of the observation.
+        :param timestamp: Time of the observation.
+        :param rarity: Rarity level of the species.
+        :param count: Count of the species observed.
         """
-        return self.db_model.update(observation_id, data)
+        self.model.add_observation(species_name, location, timestamp, rarity, count)
+
+    def add_bulk_observations(self, observations):
+        """
+        Add multiple observations to the datastore.
+        :param observations: List of observation dictionaries.
+        """
+        self.model.add_bulk_observations(observations)
 
     def delete_observation(self, observation_id):
         """
-        Deletes an observation by its ID.
+        Delete an observation by ID.
         :param observation_id: The ID of the observation to delete.
-        :return: Boolean indicating success.
         """
-        return self.db_model.delete(observation_id)
-
-    def count_observations(self, field, value):
-        """
-        Counts the number of observations matching specific criteria.
-        :param field: Field name (e.g., 'rarity').
-        :param value: Field value to match (e.g., 'rare').
-        :return: Integer count of matching observations.
-        """
-        return self.db_model.count_by(field, value)
+        self.model.delete_observation(observation_id)
