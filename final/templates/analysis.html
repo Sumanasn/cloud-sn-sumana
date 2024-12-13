@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis for Place ID {{ place_id }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Analysis for Place ID {{ place_id }}</h1>
+    </header>
+    <main>
+        <h2>Biodiversity Analysis</h2>
+        <p><strong>Diversity Index:</strong> {{ diversity_index }}</p>
+        <p><strong>Fragmentation Score:</strong> {{ fragmentation_score }}</p>
+        <p><strong>Risk Score:</strong> {{ risk_score }}</p>
+
+        <h2>AI-Powered Recommendations</h2>
+        <p>{{ recommendations }}</p>
+
+        <h2>Observations</h2>
+        <ul>
+            {% for obs in observations %}
+            <li>{{ obs }}</li>
+            {% endfor %}
+        </ul>
+    </main>
+</body>
+</html>

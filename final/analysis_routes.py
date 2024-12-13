@@ -1,33 +1,51 @@
 from flask.views import MethodView
-from flask import request, jsonify
-from ecosystem_analysis import calculate_diversity_index, calculate_risk_score
+from flask import jsonify, request, render_template
 from gbmodel.model_observations import ObservationModel
+from ecosystem_analysis import calculate_diversity_index, calculate_risk_score
+from openai_service import generate_conservation_recommendations
 
 obs_model = ObservationModel()
 
 class AnalysisRoutes(MethodView):
     def get(self):
         """
-        Calculate the biodiversity index for cached observations.
-        Example query string: ?location=Portland
+        Perform biodiversity analysis for a specific place ID.
         """
-        location = request.args.get("location", "Unknown Location")
-        local_observations = obs_model.get_observations_by_filter(location=location)
-        diversity_index = calculate_diversity_index(local_observations)
-        return jsonify({"diversity_index": diversity_index})
+        try:
+            place_id = request.args.get("place_id")
+            if not place_id:
+                return jsonify({"error": "place_id parameter is required."}), 400
 
-    def post(self):
-        """
-        Calculate risk score for a given location based on cached data.
-        Example payload: {"location": "Portland", "fragmentation": 0.3, "population_decline": 0.2}
-        """
-        payload = request.json
-        location = payload["location"]
-        fragmentation = payload["fragmentation"]
-        population_decline = payload["population_decline"]
+            # Fetch observations for the place ID
+            observations = obs_model.get_observations_by_filter(place_id=place_id)
+            if not observations:
+                return jsonify({"error": "No observations found for the given place_id."}), 404
 
-        local_observations = obs_model.get_observations_by_filter(location=location)
-        diversity_index = calculate_diversity_index(local_observations)
-        risk_score = calculate_risk_score(diversity_index, fragmentation, population_decline)
-        return jsonify({"diversity_index": diversity_index, "risk_score": risk_score})
+            # Extract species names and counts
+            species_counts = [f"{obs['species_name']} (Count: {obs['count']})" for obs in observations]
 
+            # Perform biodiversity analysis
+            diversity_index = calculate_diversity_index(observations)
+            fragmentation_score = 1.0  # Placeholder value
+            risk_score = calculate_risk_score(diversity_index, fragmentation_score, population_decline=1.0)
+
+            # Generate conservation recommendations
+            recommendations = generate_conservation_recommendations(
+                observations=species_counts,
+                diversity_index=diversity_index,
+                risk_score=risk_score,
+            )
+
+            # Render the analysis page
+            return render_template(
+                "analysis.html",
+                place_id=place_id,
+                diversity_index=diversity_index,
+                fragmentation_score=fragmentation_score,
+                risk_score=risk_score,
+                recommendations=recommendations,
+                observations=species_counts,
+            )
+        except Exception as e:
+            print(f"Error in /analysis: {e}")
+            return jsonify({"error": str(e)}), 500
