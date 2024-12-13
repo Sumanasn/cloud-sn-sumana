@@ -1,33 +1,34 @@
 from flask.views import MethodView
-from flask import jsonify, request, render_template
+from flask import render_template, request, jsonify
 from inaturalist_service import INaturalistService
 from gbmodel.model_observations import ObservationModel
 
-# Initialize models and services
-obs_model = ObservationModel()
+# Initialize services
 inat_service = INaturalistService()
-
+obs_model = ObservationModel()
 
 class ObservationRoutes(MethodView):
     def get(self):
         """
-        Render the observations page.
+        Render the observations page with places or fetched observations.
         """
         try:
-            # Check if a specific place_id is provided
-            if request.args.get("place_id"):
-                place_id = request.args.get("place_id")
-                # Fetch observations for the specific place_id
-                observations = inat_service.fetch_observations(place_id=place_id, limit=20)
+            place_id = request.args.get("place_id")
+            location = request.args.get("location")
+
+            # Fetch observations for a specific place_id
+            if place_id:
+                observations = obs_model.get_observations_by_filter(place_id=place_id)
+                print(f"Fetched observations for place_id {place_id}: {observations}")
                 return render_template("observations.html", observations=observations)
 
-            # If a location is provided, search for matching places
-            location = request.args.get("location")
+            # Search for matching places based on location
             if location:
                 places = inat_service.search_places(location)
-                return render_template("observations.html", places=places, location=location)
+                print(f"Places matching location '{location}': {places}")
+                return render_template("observations.html", places=places)
 
-            # Default: Render the search form
+            # Default: Render the page with no data
             return render_template("observations.html")
         except Exception as e:
             print("Error in GET /observations:", e)
@@ -35,33 +36,26 @@ class ObservationRoutes(MethodView):
 
     def post(self):
         """
-        Add new observations by fetching data from the iNaturalist API.
-        The request should include a valid `place_id` in the JSON payload.
-        Example JSON payload:
-        {
-            "place_id": 123456
-        }
+        Add observations for a specific place ID.
         """
         try:
-            # Parse the JSON payload for place_id
-            place_id = request.json.get("place_id")
-            if not place_id:
+            data = request.get_json()
+            if not data or "place_id" not in data:
                 return jsonify({"error": "place_id is required"}), 400
 
-            # Fetch observations from iNaturalist API
-            observations = inat_service.fetch_observations(place_id=place_id)
+            place_id = data["place_id"]
+            print(f"POST request received for place_id: {place_id}")
 
-            # Add each fetched observation to the database
-            for obs in observations:
-                obs_model.add_observation(
-                    species_name=obs["species_name"],
-                    location=obs["location"],
-                    timestamp=obs["timestamp"],
-                    rarity=obs["rarity"],
-                    count=obs["count"],
-                )
+            # Fetch observations from the iNaturalist API
+            observations = inat_service.fetch_observations(place_id=place_id)
+            print(f"Fetched {len(observations)} observations for place_id {place_id}")
+
+            # Add observations to the database
+            obs_model.add_bulk_observations(observations)
+            print(f"Added {len(observations)} observations to datastore")
 
             return jsonify({"success": True, "fetched_observations": len(observations)})
         except Exception as e:
             print("Error in POST /observations:", e)
             return jsonify({"error": str(e)}), 500
+

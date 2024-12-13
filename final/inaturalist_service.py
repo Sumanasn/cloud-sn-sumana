@@ -3,7 +3,7 @@ import requests
 class INaturalistService:
     BASE_URL = "https://api.inaturalist.org/v1"
 
-    def fetch_observations(self, place_id, limit=10):
+    def fetch_observations(self, place_id, limit=100):
         """
         Fetch observations from iNaturalist API for a specific place.
         """
@@ -24,6 +24,7 @@ class INaturalistService:
                 "timestamp": obs.get("observed_on", "N/A"),
                 "rarity": obs.get("taxon", {}).get("threatened", False) and "Rare" or "Common",
                 "count": obs.get("individual_count", 1),
+                "place_id": obs.get("place_id", place_id),
             })
 
         return observations
