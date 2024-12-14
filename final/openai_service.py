@@ -1,38 +1,48 @@
 import os
-import openai
+from google.cloud import aiplatform
+from vertexai.generative_models import GenerativeModel
+import vertexai
 
-class OpenAIService:
-    def generate_conservation_plan(self, diversity_index, unique_species):
-        """
-        Use OpenAI to generate actionable conservation strategies.
-        """
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise EnvironmentError("OPENAI_API_KEY not set")
+# Initialize Vertex AI
+PROJECT_ID = os.getenv("GOOGLE_CLOUD_PROJECT")
+LOCATION = "us-central1"  # Adjust if needed
 
-        openai.api_key = api_key
+# Initialize Vertex AI
+vertexai.init(project=PROJECT_ID, location=LOCATION)
 
-        prompt = f"""
-        Biodiversity Index: {diversity_index}
-        Unique Species to Protect: {', '.join(unique_species)}
+def generate_conservation_recommendations(observations, diversity_index, risk_score):
+    """
+    Generate conservation recommendations using Vertex AI Generative Models.
+    """
+    observations_str = ", ".join(observations)
+    prompt = (
+        f"Generate actionable recommendations for biodiversity conservation based on the following details:\n"
+        f"- Diversity Index: {diversity_index}\n"
+        f"- Risk Score: {risk_score}\n"
+        f"- Observations: {observations_str}\n\n"
+        "Provide three specific and actionable recommendations for conservation efforts, highlighting the potential risks and mitigations."
+    )
 
-        Suggest actionable conservation strategies for this ecosystem based on the given data.
-        """
+    try:
+        # Load the Text Generation Model
+        model = GenerativeModel("gemini-1.5-flash-002")
+        
+        # Generate the response
+        generation_config = {
+            "max_output_tokens": 256,
+            "temperature": 0.7,
+            "top_p": 0.8
+        }
+        
+        response = model.generate_content(
+            prompt,
+            generation_config=generation_config
+        )
+        
+        result = response.text.strip()
+        return result
+    
+    except Exception as e:
+        print(f"Error generating recommendations: {e}")
+        return f"Error: {str(e)}"
 
-        try:
-            response = openai.ChatCompletion.create(
-                model="gpt-3.5-turbo",
-                messages=[
-                    {"role": "system", "content": "You are a biodiversity expert."},
-                    {"role": "user", "content": prompt}
-                ],
-                max_tokens=150,
-                temperature=0.7
-            )
-            return response["choices"][0]["message"]["content"].strip()
-        except openai.error.OpenAIError as e:
-            print(f"Error using OpenAI API: {e}")
-            return "An error occurred while generating the conservation plan."
-        except Exception as e:
-            print(f"Unexpected error: {e}")
-            return "An unexpected error occurred."
